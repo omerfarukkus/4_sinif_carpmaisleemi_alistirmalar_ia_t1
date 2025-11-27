@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4. Sınıf Çarpma İşlemi Testi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #222828; /* Dış arka plan */
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Özel Çerçeve Stili */
+        .quiz-card {
+            background-color: #2F3636; /* Kart içi koyu gri */
+            border: 12px solid #8D6E63; /* Kahverengi çerçeve */
+            border-radius: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* Buton Stilleri */
+        .option-btn {
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+            padding: 1.25rem 0.5rem;
+            transition: transform 0.1s, opacity 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .option-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* Renkler */
+        .btn-blue { background-color: #4285F4; }
+        .btn-pink { background-color: #D84B90; }
+        .btn-green { background-color: #5BB968; }
+        .btn-orange { background-color: #E8762D; }
+
+        /* Vurgulama */
+        .text-highlight {
+            color: #FF8A80;
+            text-decoration: underline;
+        }
+
+        /* Animasyonlar */
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Ana Quiz Alanı -->
+    <div id="quiz-container" class="quiz-card w-full max-w-lg p-6 relative animate-pop hidden">
+        
+        <!-- Üst Başlık ve Sayaç -->
+        <div class="flex justify-between items-center mb-8">
+            <div class="text-2xl select-none">✏️ ✏️ ✏️ ✏️</div>
+            <div class="text-white font-bold text-lg"><span id="current-q">1</span>/<span id="total-q">12</span></div>
+        </div>
+
+        <!-- Soru Alanı -->
+        <div class="text-center mb-8">
+            <h1 class="text-white text-2xl font-bold leading-snug">
+                <span id="question-text">Soru yükleniyor...</span>
+            </h1>
+        </div>
+
+        <!-- Seçenekler (2x2 Grid) -->
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            <button onclick="checkAnswer(0)" id="opt-0" class="option-btn btn-blue hover:opacity-90">A</button>
+            <button onclick="checkAnswer(1)" id="opt-1" class="option-btn btn-pink hover:opacity-90">B</button>
+            <button onclick="checkAnswer(2)" id="opt-2" class="option-btn btn-green hover:opacity-90">C</button>
+            <button onclick="checkAnswer(3)" id="opt-3" class="option-btn btn-orange hover:opacity-90">D</button>
+        </div>
+    </div>
+
+    <!-- Sonuç Ekranı -->
+    <div id="result-container" class="quiz-card w-full max-w-lg p-8 text-center hidden animate-pop">
+        <div class="text-6xl mb-4">🏆</div>
+        <h2 class="text-white text-3xl font-bold mb-4">Test Tamamlandı!</h2>
+        <p class="text-gray-300 text-xl mb-8">
+            Puanın: <span id="final-score" class="text-yellow-400 font-bold text-2xl">0</span>
+        </p>
+        <button onclick="restartQuiz()" class="w-full bg-[#5BB968] text-white font-bold py-4 rounded-xl shadow-lg hover:bg-green-600 transition">
+            Tekrar Oyna
+        </button>
+    </div>
+
+    <script>
+        // Sorular (Yüklenen görselden alınan veriler)
+        // 256x3, 678x2, 156x5, 159x3, 821x2, 253x4, 264x5, 910x2, 431x2, 738x3, 185x5, 852x3
+        const questions = [
+            { q: "256 x 3 işleminin sonucu kaçtır?", a: 768, options: [758, 768, 778, 668] },
+            { q: "678 x 2 işleminin sonucu kaçtır?", a: 1356, options: [1356, 1346, 1256, 1456] },
+            { q: "156 x 5 işleminin sonucu kaçtır?", a: 780, options: [750, 785, 780, 790] },
+            { q: "159 x 3 işleminin sonucu kaçtır?", a: 477, options: [467, 487, 477, 459] },
+            { q: "821 x 2 işleminin sonucu kaçtır?", a: 1642, options: [1622, 1642, 1682, 1542] },
+            { q: "253 x 4 işleminin sonucu kaçtır?", a: 1012, options: [1002, 1012, 1022, 912] },
+            { q: "264 x 5 işleminin sonucu kaçtır?", a: 1320, options: [1300, 1220, 1320, 1340] },
+            { q: "910 x 2 işleminin sonucu kaçtır?", a: 1820, options: [1800, 1810, 1820, 1920] },
+            { q: "431 x 2 işleminin sonucu kaçtır?", a: 862, options: [852, 872, 862, 842] },
+            { q: "738 x 3 işleminin sonucu kaçtır?", a: 2214, options: [2214, 2114, 2204, 2314] },
+            { q: "185 x 5 işleminin sonucu kaçtır?", a: 925, options: [905, 915, 925, 935] },
+            { q: "852 x 3 işleminin sonucu kaçtır?", a: 2556, options: [2546, 2556, 2456, 2656] }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let isAnswering = false; // Çift tıklamayı önlemek için
+
+        // DOM Elementleri
+        const quizContainer = document.getElementById('quiz-container');
+        const resultContainer = document.getElementById('result-container');
+        const questionText = document.getElementById('question-text');
+        const currentQEl = document.getElementById('current-q');
+        const totalQEl = document.getElementById('total-q');
+        const finalScoreEl = document.getElementById('final-score');
+
+        // Şıkları karıştırma fonksiyonu (Soruların yerini değiştirir)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function initQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            quizContainer.classList.remove('hidden');
+            resultContainer.classList.add('hidden');
+            totalQEl.textContent = questions.length;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswering = false;
+            const q = questions[currentQuestion];
+            
+            // Animasyon sıfırlama
+            quizContainer.classList.remove('animate-pop');
+            void quizContainer.offsetWidth; // Trigger reflow
+            quizContainer.classList.add('animate-pop');
+
+            currentQEl.textContent = currentQuestion + 1;
+            
+            // Soru metnindeki sayıları vurgulu yapalım
+            // Regex ile sayıları bulup style ekliyoruz (Görseldeki gibi kırmızı/turuncu altı çizili değil ama ona yakın vurgu)
+            // Ama basitlik için direkt metni basıyoruz, css'de text-highlight sınıfı tanımladık
+            questionText.innerHTML = q.q.replace(/(\d+ x \d+)/, '<span class="text-highlight">$1</span>');
+
+            // Şıkları hazırlama
+            // Doğru cevabı ve yanlış cevapları bir havuza alıp karıştıracağız
+            // Orijinal veride zaten options dizisi var, onu karıştıracağız.
+            // Ancak her seferinde farklı yerlerde olsun diye kopyasını alıp karıştırıyoruz.
+            let currentOptions = [...q.options];
+            shuffleArray(currentOptions);
+
+            // Butonlara atama
+            for(let i=0; i<4; i++) {
+                const btn = document.getElementById(`opt-${i}`);
+                btn.textContent = currentOptions[i];
+                btn.dataset.value = currentOptions[i];
+                btn.classList.remove('opacity-50', 'bg-red-500', 'bg-green-600', 'scale-95'); // Reset styles
+                // Orijinal renklere dön
+                if(i===0) btn.style.backgroundColor = '#4285F4';
+                if(i===1) btn.style.backgroundColor = '#D84B90';
+                if(i===2) btn.style.backgroundColor = '#5BB968';
+                if(i===3) btn.style.backgroundColor = '#E8762D';
+            }
+        }
+
+        function checkAnswer(btnIndex) {
+            if (isAnswering) return;
+            isAnswering = true;
+
+            const btn = document.getElementById(`opt-${btnIndex}`);
+            const selectedValue = parseInt(btn.dataset.value);
+            const correctValue = questions[currentQuestion].a;
+
+            // Görsel geri bildirim
+            if (selectedValue === correctValue) {
+                score += 10; // Her soru 10 puan (Örnek)
+                btn.style.backgroundColor = '#4CAF50'; // Koyu Yeşil (Doğru)
+                btn.textContent = "✅ " + selectedValue;
+            } else {
+                btn.style.backgroundColor = '#F44336'; // Kırmızı (Yanlış)
+                btn.textContent = "❌ " + selectedValue;
+                
+                // Doğru olanı göster
+                for(let i=0; i<4; i++) {
+                    const otherBtn = document.getElementById(`opt-${i}`);
+                    if(parseInt(otherBtn.dataset.value) === correctValue) {
+                        otherBtn.style.backgroundColor = '#4CAF50';
+                        otherBtn.style.transform = "scale(1.05)";
+                    } else if (i !== btnIndex) {
+                        otherBtn.style.opacity = "0.5";
+                    }
+                }
+            }
+
+            // Bir sonraki soruya geçiş
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < questions.length) {
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1200);
+        }
+
+        function showResults() {
+            quizContainer.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+            finalScoreEl.textContent = score + " / " + (questions.length * 10);
+            
+            // Konfeti patlat
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            function randomInRange(min, max) {
+              return Math.random() * (max - min) + min;
+            }
+
+            var interval = setInterval(function() {
+              var timeLeft = animationEnd - Date.now();
+
+              if (timeLeft <= 0) {
+                return clearInterval(interval);
+              }
+
+              var particleCount = 50 * (timeLeft / duration);
+              // since particles fall down, start a bit higher than random
+              confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+              confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        function restartQuiz() {
+            initQuiz();
+        }
+
+        // Başlat
+        initQuiz();
+
+    </script>
+</body>
+</html>
